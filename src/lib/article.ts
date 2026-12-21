@@ -131,3 +131,14 @@ export const drafts = {
     } catch {}
   },
 };
+
+/** 공개 서재에서 방문자에게 보여주는 칸 (DB의 public_shelf 보기와 같음) */
+export type PublicArticle = Pick<
+  Article,
+  | "id" | "url" | "title" | "source" | "author" | "published" | "minutes"
+  | "gist" | "points" | "apply" | "why" | "tags" | "origin" | "status"
+  | "line" | "line_at" | "created_at"
+>;
+
+export const PUBLIC_COLUMNS =
+  "id,url,title,source,author,published,minutes,gist,points,apply,why,tags,origin,status,line,line_at,created_at";

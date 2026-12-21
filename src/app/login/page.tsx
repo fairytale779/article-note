@@ -60,6 +60,9 @@ export default function LoginPage() {
       <p role="status" className="login-msg">
         {msg}
       </p>
+      <a href="/" className="link-btn login-back">
+        공개 서재 둘러보기
+      </a>
     </main>
   );
 }

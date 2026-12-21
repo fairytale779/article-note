@@ -59,6 +59,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
               링크 추가
             </button>
           </nav>
+          <a href="/shelf" className="link-btn" title="방문자에게 보이는 화면">
+            공개 서재
+          </a>
           <button type="button" className="link-btn" onClick={signOut}>
             로그아웃
           </button>

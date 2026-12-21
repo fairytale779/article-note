@@ -1,9 +1,11 @@
 "use client";
 
-import { copyText, host, isHttpUrl, type Article } from "@/lib/article";
+import { copyText, isHttpUrl, type Article } from "@/lib/article";
+import { ArticleSummary } from "./ArticleSummary";
 import { LineForm } from "./LineForm";
 import { useStore } from "./Store";
 
+/** 내 서재의 글 화면: 요약 + 한 줄 쓰기 + 동작(복사·읽음·지우기) */
 export function ArticleDetail({
   article: a,
   onBack,
@@ -14,9 +16,6 @@ export function ArticleDetail({
   onRemoved: () => void;
 }) {
   const { toggleRead, remove, toast } = useStore();
-  const meta = [a.source || host(a.url), a.author, a.published, a.minutes ? `읽는 데 ${a.minutes}분` : ""]
-    .filter(Boolean)
-    .join(" · ");
 
   async function copy() {
     try {
@@ -32,49 +31,7 @@ export function ArticleDetail({
       <button type="button" className="back" onClick={onBack}>
         목록으로
       </button>
-      {meta && <p className="meta">{meta}</p>}
-      <h2>{a.title || a.url || "제목 없음"}</h2>
-      {a.tags.length > 0 && (
-        <p className="tags">
-          {a.tags.map((t) => (
-            <span key={t}>{t}</span>
-          ))}
-        </p>
-      )}
-
-      {a.status === "ready" ? (
-        <>
-          <p className="gist">{a.gist}</p>
-          {a.points.length > 0 && (
-            <>
-              <h3>핵심</h3>
-              <ul>
-                {a.points.map((p, i) => (
-                  <li key={i}>{p}</li>
-                ))}
-              </ul>
-            </>
-          )}
-          {a.apply.length > 0 && (
-            <>
-              <h3>내 일에 써먹기</h3>
-              <ul>
-                {a.apply.map((p, i) => (
-                  <li key={i}>{p}</li>
-                ))}
-              </ul>
-            </>
-          )}
-          {a.origin === "delivery" && a.why && (
-            <>
-              <h3>고른 이유</h3>
-              <p className="why">{a.why}</p>
-            </>
-          )}
-        </>
-      ) : (
-        <p className="note">아직 본문을 못 읽었어요. 본문을 붙여넣으면 바로 요약돼요.</p>
-      )}
+      <ArticleSummary a={a} waitingText="아직 본문을 못 읽었어요. 본문을 붙여넣으면 바로 요약돼요." />
 
       <LineForm key={a.id} article={a} />
 
