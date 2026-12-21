@@ -8,7 +8,7 @@ import { z } from "zod";
  * - 무료 등급은 몰리면 "사용량 많음(503)"으로 거절하거나 한도(429)에 닿음 → 다음 모델로 넘어감
  * - 무료 등급은 넣은 글이 Google 제품 개선에 쓰일 수 있음
  */
-export const SUMMARY_MODELS = (process.env.SUMMARY_MODEL?.trim() || "gemini-3.6-flash,gemini-3.5-flash,gemini-flash-lite-latest")
+export const SUMMARY_MODELS = (process.env.SUMMARY_MODEL?.trim() || "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.6-flash,gemini-3.5-flash")
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);
@@ -129,7 +129,7 @@ async function once(client: GoogleGenAI, model: string, prompt: string, fallback
         responseMimeType: "application/json",
         responseJsonSchema: OUTPUT_SCHEMA,
         maxOutputTokens: 8192,
-        abortSignal: AbortSignal.timeout(90_000),
+        abortSignal: AbortSignal.timeout(60_000),
       },
     });
   } catch (e) {
