@@ -71,6 +71,14 @@ create table if not exists public.delivery_runs (
 );
 
 -- ─────────────────────────────────────────────
+-- API 접근 권한: 로그인한 사용자만. 로그인 전(anon)에는 아무것도 못 함
+-- (프로젝트 생성 시 "자동 부여" 설정과 상관없이 같은 결과가 나오도록 명시함)
+-- ─────────────────────────────────────────────
+revoke all on public.articles, public.settings, public.delivery_runs from anon;
+grant select, insert, update, delete on public.articles, public.settings to authenticated;
+grant select on public.delivery_runs to authenticated;
+
+-- ─────────────────────────────────────────────
 -- 접근 규칙(RLS): 로그인한 본인 데이터만 읽고 쓸 수 있음
 -- ─────────────────────────────────────────────
 alter table public.articles      enable row level security;

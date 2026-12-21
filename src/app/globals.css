@@ -160,6 +160,7 @@ input, textarea {
 .today-card .gist { color: var(--ink); }
 .today-card small { color: var(--dim); font-size: 14px; }
 .today-card .memo { padding: 4px 12px; justify-self: start; }
+.today-card.lead:only-child { grid-column: 1 / -1; }
 .today-card.lead { grid-row: span 2; background: var(--field); color: var(--on); border-color: transparent; }
 .today-card.lead b { font-size: 28px; }
 .today-card.lead .gist { color: var(--on); font-size: 18px; }

@@ -1,18 +1,22 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { ArticleDetail } from "@/components/ArticleDetail";
 import { useStore } from "@/components/Store";
 import { cardMeta, dayLabel, matches, TABS, type Article, type TabKey } from "@/lib/article";
 
 const MOBILE = "(max-width: 820px)";
+/** 지금 읽는 글을 앱 안에서 열었는지 (뒤로 가기를 앱 안에서 처리할 수 있는지) */
+let openedInApp = false;
 
 function Library() {
   const { items, state, reload } = useStore();
-  const router = useRouter();
   const params = useSearchParams();
   const openId = params.get("id");
+  useEffect(() => {
+    if (!openId) openedInApp = false; // 휴대폰 뒤로 가기 제스처로 목록에 돌아온 경우
+  }, [openId]);
   const [tab, setTab] = useState<TabKey>("all");
   const [q, setQ] = useState("");
   const [pcSel, setPcSel] = useState<string | null>(null);
@@ -43,19 +47,26 @@ function Library() {
     return () => document.body.classList.remove("reading");
   }, [reading]);
 
+  // 글 고르기는 서버를 거치지 않고 주소만 바꿈 (빠르게 열리고, 뒤로 가기도 동작함)
   function open(id: string) {
     if (mobile) {
-      router.push(`/library?id=${id}`);
+      window.history.pushState(null, "", `/library?id=${id}`);
+      openedInApp = true;
       window.scrollTo(0, 0);
     } else {
       setPcSel(id);
-      if (openId) router.replace("/library");
+      if (openId) window.history.replaceState(null, "", "/library");
     }
   }
 
+  // 앱 안에서 연 글이면 뒤로 가기, 주소로 바로 연 글이면 앱 밖으로 나가지 않고 목록으로
   function back() {
-    if (window.history.length > 1) router.back();
-    else router.replace("/library");
+    if (openedInApp) {
+      openedInApp = false;
+      window.history.back();
+    } else {
+      window.history.replaceState(null, "", "/library");
+    }
   }
 
   function afterRemove(removed: Article) {
@@ -63,7 +74,7 @@ function Library() {
     const i = shown.findIndex((a) => a.id === removed.id);
     const next = shown[i + 1] ?? shown[i - 1] ?? null;
     setPcSel(next?.id ?? null);
-    if (openId) router.replace("/library");
+    if (openId) window.history.replaceState(null, "", "/library");
   }
 
   // 날짜별로 묶음 (목록은 이미 최신순)
