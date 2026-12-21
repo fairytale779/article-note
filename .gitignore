@@ -1,0 +1,21 @@
+# 의존성·빌드 결과
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# 환경 변수: API 키는 절대 Git에 넣지 않음
+.env
+.env*.local
+.env.production
+.env.development
+
+# 기타
+.vercel/
+.DS_Store
+npm-debug.log*
+.tools/
+
+# Claude Code 개인 설정
+.claude/settings.local.json
