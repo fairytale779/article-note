@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { dayLabel, host, isHttpUrl, type PublicArticle } from "@/lib/article";
 import { ArticleSummary } from "./ArticleSummary";
@@ -18,9 +17,22 @@ const hit = (a: PublicArticle, q: string) => {
 
 /** F7 공개 서재: 한 줄을 남긴 글만, 읽기 전용 */
 export function Shelf({ items }: { items: PublicArticle[] | null }) {
-  const params = useSearchParams();
-  const openId = params.get("id");
+  // 주소의 ?id= 는 브라우저에서만 읽음 (서버에서는 목록을 미리 그려두기 위해)
+  const [openId, setOpenId] = useState<string | null>(null);
   const [q, setQ] = useState("");
+
+  useEffect(() => {
+    const sync = () => setOpenId(new URLSearchParams(window.location.search).get("id"));
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
+  const setUrl = (id: string | null, push: boolean) => {
+    const url = id ? `?id=${id}` : window.location.pathname;
+    if (push) window.history.pushState(null, "", url);
+    else window.history.replaceState(null, "", url);
+    setOpenId(id);
+  };
   const [pcSel, setPcSel] = useState<string | null>(null);
   const [mobile, setMobile] = useState(false);
   const [owner, setOwner] = useState(false);
@@ -52,12 +64,12 @@ export function Shelf({ items }: { items: PublicArticle[] | null }) {
 
   function open(id: string) {
     if (mobile) {
-      window.history.pushState(null, "", `?id=${id}`);
+      setUrl(id, true);
       openedInApp = true;
       window.scrollTo(0, 0);
     } else {
       setPcSel(id);
-      if (openId) window.history.replaceState(null, "", window.location.pathname);
+      if (openId) setUrl(null, false);
     }
   }
   function back() {
@@ -65,7 +77,7 @@ export function Shelf({ items }: { items: PublicArticle[] | null }) {
       openedInApp = false;
       window.history.back();
     } else {
-      window.history.replaceState(null, "", window.location.pathname);
+      setUrl(null, false);
     }
   }
 

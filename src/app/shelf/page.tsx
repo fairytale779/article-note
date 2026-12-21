@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { Shelf } from "@/components/Shelf";
 import { PUBLIC_COLUMNS, type PublicArticle } from "@/lib/article";
@@ -34,8 +33,8 @@ async function load(): Promise<PublicArticle[] | null> {
 export default async function ShelfPage() {
   const items = await load();
   return (
-    <Suspense>
+    <>
       <Shelf items={items} />
-    </Suspense>
+    </>
   );
 }
