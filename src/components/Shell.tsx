@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { IconLibrary, IconPlus, IconToday } from "./Icons";
+import { useStore } from "./Store";
 
 /** 아이폰 키보드 높이를 CSS 변수 --kb로 알려줌. 고정된 한 줄 입력칸이 키보드 위로 올라가게 함 */
 function useKeyboardInset() {
@@ -84,23 +85,69 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </Link>
       </nav>
 
-      <dialog
-        ref={sheet}
-        className="sheet"
-        aria-labelledby="sheet-title"
-        onClick={(e) => e.target === sheet.current && sheet.current?.close()}
-      >
-        <div className="sheet-in">
-          <div className="sheet-grip" aria-hidden />
-          <h2 id="sheet-title">링크 추가</h2>
-          <p className="note">링크를 넣으면 요약해주는 기능은 다음 단계에서 열려요.</p>
-          <input type="url" disabled placeholder="아티클 링크 붙여넣기" aria-label="아티클 링크" />
-          <textarea disabled rows={3} placeholder="본문도 붙여넣기 (더 정확해요)" aria-label="아티클 본문" />
-          <button type="button" onClick={() => sheet.current?.close()}>
+      <AddSheet sheet={sheet} />
+    </>
+  );
+}
+
+/** 링크 추가 창: 링크(와 본문)를 넣으면 먼저 저장하고, 요약은 뒤에서 진행 */
+function AddSheet({ sheet }: { sheet: React.RefObject<HTMLDialogElement | null> }) {
+  const { add } = useStore();
+  const router = useRouter();
+  const [url, setUrl] = useState("");
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  const close = () => sheet.current?.close();
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy || (!url.trim() && !body.trim())) return;
+    setBusy(true);
+    const id = await add(url, body);
+    setBusy(false);
+    if (!id) return;
+    setUrl("");
+    setBody("");
+    close();
+    router.push(`/library?id=${id}`);
+  }
+
+  return (
+    <dialog
+      ref={sheet}
+      className="sheet"
+      aria-labelledby="sheet-title"
+      onClick={(e) => e.target === sheet.current && close()}
+    >
+      <form className="sheet-in" onSubmit={submit}>
+        <div className="sheet-grip" aria-hidden />
+        <h2 id="sheet-title">링크 추가</h2>
+        <p className="note">저장하면 바로 서재에 들어가고, 요약은 뒤에서 진행돼요.</p>
+        <input
+          type="url"
+          inputMode="url"
+          autoComplete="off"
+          placeholder="아티클 링크 붙여넣기"
+          aria-label="아티클 링크"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+        />
+        <textarea
+          rows={3}
+          placeholder="본문도 붙여넣기 (유료·로그인 글은 이렇게)"
+          aria-label="아티클 본문"
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+        />
+        <div className="sheet-acts">
+          <button type="button" onClick={close}>
             닫기
           </button>
+          <button type="submit" className="main" disabled={busy || (!url.trim() && !body.trim())}>
+            {busy ? "저장하는 중" : "저장"}
+          </button>
         </div>
-      </dialog>
-    </>
+      </form>
+    </dialog>
   );
 }

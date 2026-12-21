@@ -243,6 +243,17 @@ input::placeholder, textarea::placeholder { color: var(--dim); }
 .sheet .note { margin: 0 0 4px; }
 .sheet input, .sheet textarea { background: var(--field); border-color: transparent; }
 .sheet-in > button { border: 1px solid var(--line); margin-top: 4px; }
+.sheet-acts { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 4px; }
+.sheet-acts > button:first-child { border: 1px solid var(--line); }
+
+/* 요약이 안 된 글: 안내 + 다시 요약 + 본문 붙여넣기 */
+.pending { display: grid; gap: 10px; margin-top: 16px; }
+.pending textarea { background: var(--field); border-color: transparent; }
+.pending-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.pending-acts .ghost { padding: 0 18px; }
+.spin { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--brand); margin-right: 8px; animation: pulse 1.2s ease-in-out infinite; vertical-align: middle; }
+@keyframes pulse { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 .sheet-grip { display: none; }
 
 /* ─── 로그인 ─── */

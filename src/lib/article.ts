@@ -13,7 +13,10 @@ export type Article = {
   why: string;
   tags: string[];
   origin: "delivery" | "link";
-  status: "waiting" | "ready" | "failed";
+  status: "waiting" | "summarizing" | "ready" | "failed";
+  /** 왜 못 읽었는지 (화면 안내용). STATUS_NOTES 참고 */
+  status_note: string;
+  status_at: string;
   score: Record<string, number> | null;
   read: boolean;
   line: string;
@@ -24,7 +27,7 @@ export type Article = {
 
 /** 화면에서 쓰는 칸만 불러옴 */
 export const ARTICLE_COLUMNS =
-  "id,url,url_key,title,source,author,published,minutes,gist,points,apply,why,tags,origin,status,score,read,line,line_at,created_at,deleted_at";
+  "id,url,url_key,title,source,author,published,minutes,gist,points,apply,why,tags,origin,status,status_note,status_at,score,read,line,line_at,created_at,deleted_at";
 
 export const LINE_MAX = 200;
 
@@ -101,8 +104,26 @@ export function copyText(a: Article): string {
     .trim();
 }
 
+/** 요약이 이 시간보다 오래 '요약 중'이면 멈춘 것으로 보고 다시 요약을 보여줌 */
+export const STUCK_MS = 3 * 60 * 1000;
+export const isStuck = (a: Pick<Article, "status" | "status_at">) =>
+  a.status === "summarizing" && Date.now() - new Date(a.status_at).getTime() > STUCK_MS;
+
+/** 하루 요약 상한 (서버와 화면이 같이 씀) */
+export const LIMIT_NOTE = "limit";
+
+/** 요약이 안 된 글의 안내 문구 */
+export function statusText(a: Pick<Article, "status" | "status_note" | "status_at">): string {
+  if (a.status === "summarizing" && !isStuck(a)) return "요약하는 중이에요. 다른 글을 봐도 괜찮아요.";
+  if (a.status === "summarizing") return "요약이 멈췄어요. 다시 요약을 눌러주세요.";
+  if (a.status === "failed") return "요약하지 못했어요. 다시 요약하거나 본문을 붙여넣어 주세요.";
+  if (a.status_note === LIMIT_NOTE) return "오늘 요약 한도에 닿아서 멈췄어요. 내일 다시 요약을 눌러주세요.";
+  return "아직 본문을 못 읽었어요. 본문을 붙여넣으면 바로 요약돼요.";
+}
+
 /** 카드 아래 작은 정보 */
 export function cardMeta(a: Article): string {
+  if (a.status === "summarizing") return isStuck(a) ? "요약 멈춤" : "요약 중";
   if (a.status === "waiting") return "요약 대기";
   if (a.status === "failed") return "요약 실패";
   return [a.source || host(a.url), a.minutes ? `${a.minutes}분` : "", a.origin === "delivery" ? "배달" : "내 링크"]

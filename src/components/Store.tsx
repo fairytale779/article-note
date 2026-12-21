@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { ARTICLE_COLUMNS, seoulDate, type Article } from "@/lib/article";
+import { ARTICLE_COLUMNS, isStuck, seoulDate, type Article } from "@/lib/article";
 
 type Toast = { id: number; text: string; undo?: () => void };
 
@@ -16,7 +16,28 @@ type Store = {
   toggleRead: (id: string) => Promise<void>;
   remove: (id: string) => Promise<boolean>;
   toast: (text: string, undo?: () => void) => void;
+  /** 링크·본문으로 글 추가. 성공하면 글 id (이미 있던 글이면 그 글) */
+  add: (url: string, body: string) => Promise<string | null>;
+  /** 다시 요약. 본문을 주면 그 본문으로 요약 */
+  resummarize: (id: string, body?: string) => Promise<boolean>;
 };
+
+const LIMIT_MSG = "오늘 요약 한도에 닿았어요. 글은 저장했고, 내일 다시 요약할 수 있어요.";
+
+async function postArticle(payload: Record<string, string>): Promise<{ id?: string; existing?: boolean; limited?: boolean; error?: string }> {
+  try {
+    const res = await fetch("/api/articles", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { error: data.error || "저장하지 못했어요. 다시 눌러주세요." };
+    return data;
+  } catch {
+    return { error: "연결이 끊겼어요. 다시 눌러주세요." };
+  }
+}
 
 const Ctx = createContext<Store | null>(null);
 const SAVE_FAIL = "저장하지 못했어요. 다시 눌러주세요.";
@@ -67,6 +88,43 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("focus", onVisible);
     };
   }, [reload]);
+
+  // 요약 중인 글이 있으면 몇 초마다 다시 불러와 결과를 보여줌
+  const summarizing = items.some((a) => a.status === "summarizing" && !isStuck(a));
+  useEffect(() => {
+    if (!summarizing) return;
+    const t = setInterval(() => document.visibilityState === "visible" && reload(), 4000);
+    return () => clearInterval(t);
+  }, [summarizing, reload]);
+
+  const add = useCallback(
+    async (url: string, body: string) => {
+      const r = await postArticle({ url, body });
+      if (r.error || !r.id) {
+        toast(r.error ?? "저장하지 못했어요. 다시 눌러주세요.");
+        return null;
+      }
+      await reload();
+      if (r.existing) toast("이미 저장한 글이에요.");
+      else if (r.limited) toast(LIMIT_MSG);
+      return r.id;
+    },
+    [reload, toast],
+  );
+
+  const resummarize = useCallback(
+    async (id: string, body?: string) => {
+      const r = await postArticle(body ? { id, body } : { id });
+      if (r.error) {
+        toast(r.error);
+        return false;
+      }
+      await reload();
+      if (r.limited) toast(LIMIT_MSG);
+      return true;
+    },
+    [reload, toast],
+  );
 
   const patch = useCallback(
     async (id: string, change: Partial<Article>): Promise<boolean> => {
@@ -123,7 +181,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <Ctx.Provider value={{ items, state, todayRun, reload, saveLine, toggleRead, remove, toast }}>
+    <Ctx.Provider value={{ items, state, todayRun, reload, saveLine, toggleRead, remove, toast, add, resummarize }}>
       {children}
       {toastMsg && (
         <div className="toast" role="status" key={toastMsg.id}>
