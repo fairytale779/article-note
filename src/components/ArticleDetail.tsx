@@ -34,7 +34,13 @@ export function ArticleDetail({
       </button>
       {meta && <p className="meta">{meta}</p>}
       <h2>{a.title || a.url || "제목 없음"}</h2>
-      {a.tags.length > 0 && <p className="meta">{a.tags.map((t) => "#" + t).join(" ")}</p>}
+      {a.tags.length > 0 && (
+        <p className="tags">
+          {a.tags.map((t) => (
+            <span key={t}>{t}</span>
+          ))}
+        </p>
+      )}
 
       {a.status === "ready" ? (
         <>
@@ -62,7 +68,7 @@ export function ArticleDetail({
           {a.origin === "delivery" && a.why && (
             <>
               <h3>고른 이유</h3>
-              <p>{a.why}</p>
+              <p className="why">{a.why}</p>
             </>
           )}
         </>
@@ -86,6 +92,7 @@ export function ArticleDetail({
         </button>
         <button
           type="button"
+          className="danger"
           onClick={async () => {
             if (await remove(a.id)) onRemoved();
           }}

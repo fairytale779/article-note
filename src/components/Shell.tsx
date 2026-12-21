@@ -55,7 +55,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Link href="/library" aria-current={isLibrary ? "page" : undefined}>
               서재
             </Link>
-            <button type="button" className="main" onClick={openAdd}>
+            <button type="button" className="ghost" onClick={openAdd}>
               링크 추가
             </button>
           </nav>
